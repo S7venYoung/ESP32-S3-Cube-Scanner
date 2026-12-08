@@ -1,0 +1,19 @@
+#include <algorithm>
+#include "codex_metrics.h"
+#include "fight_telemetry.h"
+#include "keyboard_status.h"
+#include "kurocat_theme.h"
+
+extern "C" void KurocatSnapshot(bool* online, unsigned* wpm, int remaining[2], char reset[16]) {
+    const auto keyboard = GetKeyboardStatus();
+    const auto fight = GetFightTelemetry();
+    *online = keyboard.online || fight.online;
+    const int speed = keyboard.online && keyboard.wpm >= 0
+                          ? keyboard.wpm
+                          : std::max(0, fight.left_wpm) + std::max(0, fight.right_wpm);
+    *wpm = std::clamp(speed, 0, 255);
+    const auto quota = GetCodexSnapshot();
+    remaining[0] = quota.online ? quota.metrics.left : -1;
+    remaining[1] = quota.online ? quota.metrics.week_left : -1;
+    FormatCodexReset(quota.metrics, quota.online, reset, 16);
+}

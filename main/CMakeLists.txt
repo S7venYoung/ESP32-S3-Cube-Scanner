@@ -93,6 +93,8 @@ set(EMOTE_RESOLUTION "320_240")
 # Set default assets if the board uses partition table V2
 if(CONFIG_ZMK_SCANNER_MODE)
     list(APPEND SOURCES "scanner/codex_draw.cc" "scanner/white_theme.cc" "scanner/macintosh_theme.cc" "scanner/arcade_theme.cc" "scanner/arcade_text.cc" "scanner/arcade_sprites.cc" "scanner/codex_scanner_display.cc"
+                       "scanner/kurocat_theme.c" "scanner/kurocat_bridge.cc"
+                       "scanner/kurocat_assets/kurocat_frames.c" "scanner/kurocat_assets/kurocat_room_font.c"
                         "scanner/codex_sync.cc" "scanner/zmk_scanner.cc")
 endif()
 if(CONFIG_BOARD_TYPE_BREAD_COMPACT_WIFI)

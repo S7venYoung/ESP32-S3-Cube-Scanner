@@ -17,6 +17,7 @@
 #include "modifier_timeline.h"
 #include "settings.h"
 #include "white_theme.h"
+#include "kurocat_theme.h"
 #include "zmk_scanner.h"
 
 namespace {
@@ -176,7 +177,8 @@ void CodexScannerDisplay::SetupUI() {
     Settings dashboard_settings("cube_display");
     dashboard_theme_ = dashboard_settings.GetString("dashboard", "arcade");
     if (dashboard_theme_ != "codex" && dashboard_theme_ != "macintosh" &&
-        dashboard_theme_ != "arcade" && dashboard_theme_ != "white")
+        dashboard_theme_ != "arcade" && dashboard_theme_ != "white" &&
+        dashboard_theme_ != "kurocat" && dashboard_theme_ != "kurocat-day")
         dashboard_theme_ = "arcade";
     // Keep a usable screen if optional Arcade allocation fails.
     if (dashboard_theme_ == "arcade" && !arcade_dashboard_)
@@ -192,6 +194,12 @@ void CodexScannerDisplay::SetupUI() {
         lv_obj_add_flag(arcade_dashboard_, LV_OBJ_FLAG_HIDDEN);
     if (white_dashboard_ && dashboard_theme_ != "white")
         lv_obj_add_flag(white_dashboard_, LV_OBJ_FLAG_HIDDEN);
+    if (dashboard_theme_ == "kurocat" || dashboard_theme_ == "kurocat-day")
+        kurocat_dashboard_ = KurocatCreate(dashboard_, dashboard_theme_ == "kurocat-day");
+    if ((dashboard_theme_ == "kurocat" || dashboard_theme_ == "kurocat-day") && !kurocat_dashboard_) {
+        dashboard_theme_ = "codex";
+        lv_obj_remove_flag(codex_dashboard_, LV_OBJ_FLAG_HIDDEN);
+    }
     lv_obj_move_foreground(assistant_overlay_);
     lv_obj_move_foreground(notice_panel_);
     UpdateAssistantOverlay();
@@ -218,11 +226,12 @@ void CodexScannerDisplay::RegisterDashboardTools() {
         "self.screen.set_dashboard_theme",
         "Switch Cube dashboard. theme=white for 白色主题/简约主题; theme=arcade for "
         "街机主题/格斗主题; theme=macintosh for 迈克主题/麦金塔主题; theme=codex for Codex主题. "
-        "Preserve Xiaozhi voice and quota sync.",
+        "theme=kurocat for 黑猫主题; theme=kurocat-day for 白天黑猫主题.",
         PropertyList({Property("theme", kPropertyTypeString)}),
         [this](const PropertyList& properties) -> ReturnValue {
             const auto theme = properties["theme"].value<std::string>();
-            if (theme != "codex" && theme != "macintosh" && theme != "arcade" && theme != "white")
+            if (theme != "codex" && theme != "macintosh" && theme != "arcade" && theme != "white" &&
+                theme != "kurocat" && theme != "kurocat-day")
                 return false;
             Application::GetInstance().Schedule([this, theme]() { SetDashboardTheme(theme); });
             return true;
@@ -301,8 +310,10 @@ void CodexScannerDisplay::SetupMacintosh() {
     mac_clock_ = MacintoshText(mac_dashboard_, "--:--", 191, 228, 40, 1);
 }
 
-void CodexScannerDisplay::SetDashboardTheme(const std::string& theme) {
-    if (theme != "codex" && theme != "macintosh" && theme != "arcade" && theme != "white")
+void CodexScannerDisplay::SetDashboardTheme(const std::string& requested_theme) {
+    std::string theme = requested_theme;
+    if (theme != "codex" && theme != "macintosh" && theme != "arcade" && theme != "white" &&
+        theme != "kurocat" && theme != "kurocat-day")
         return;
     DisplayLockGuard lock(this);
     if (mac_dashboard_ == nullptr)
@@ -310,6 +321,14 @@ void CodexScannerDisplay::SetDashboardTheme(const std::string& theme) {
     if (dashboard_theme_ == theme || (theme == "arcade" && !arcade_dashboard_) ||
         (theme == "white" && !white_dashboard_))
         return;
+    if (kurocat_dashboard_) {
+        KurocatDestroy();
+        kurocat_dashboard_ = nullptr;
+    }
+    if (theme == "kurocat" || theme == "kurocat-day")
+        kurocat_dashboard_ = KurocatCreate(dashboard_, theme == "kurocat-day");
+    if ((theme == "kurocat" || theme == "kurocat-day") && !kurocat_dashboard_)
+        theme = "codex";
     dashboard_theme_ = theme;
     if (white_dashboard_) {
         if (theme == "white")
@@ -345,6 +364,8 @@ void CodexScannerDisplay::NextDashboardTheme() {
     SetDashboardTheme(dashboard_theme_ == "codex"       ? "macintosh"
                       : dashboard_theme_ == "macintosh" ? "arcade"
                       : dashboard_theme_ == "arcade"    ? "white"
+                      : dashboard_theme_ == "white"     ? "kurocat"
+                      : dashboard_theme_ == "kurocat"   ? "kurocat-day"
                                                         : "codex");
 }
 
@@ -588,7 +609,9 @@ void CodexScannerDisplay::SetChatMessage(const char* role, const char* content) 
     if (role != nullptr && content != nullptr && std::strcmp(role, "user") == 0) {
         const auto intent = DashboardVoiceIntent(content);
         if (intent != DashboardVoiceCommand::None) {
-            const std::string theme = intent == DashboardVoiceCommand::White       ? "white"
+            const std::string theme = intent == DashboardVoiceCommand::Kurocat     ? "kurocat"
+                                      : intent == DashboardVoiceCommand::KurocatDay ? "kurocat-day"
+                                      : intent == DashboardVoiceCommand::White       ? "white"
                                       : intent == DashboardVoiceCommand::Macintosh ? "macintosh"
                                       : intent == DashboardVoiceCommand::Arcade    ? "arcade"
                                                                                    : "codex";
