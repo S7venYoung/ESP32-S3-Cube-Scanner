@@ -18,7 +18,8 @@ LV_FONT_DECLARE(kurocat_digits_20);
 static lv_obj_t *root, *scene, *monitor_surface, *agent_label;
 static lv_obj_t *values[2], *resets[2], *percents[2], *bars[2];
 static lv_timer_t* motion_timer;
-static lv_obj_t *temperature_label, *clock_label;
+static lv_obj_t* temperature_label;
+static char clock_text[6] = "--:--";
 static struct KurocatWeather window_weather;
 static unsigned weather_phase;
 enum kurocat_agent_state {
@@ -221,6 +222,28 @@ static const char* status_text(void) {
                            "• 等待确认", "• 任务完成", "• 出现错误"};
     return names[agent_state];
 }
+static void draw_clock(lv_layer_t* layer) {
+    static const unsigned masks[10] = {0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F};
+    /* A B C D E F G: top, upper-right, lower-right, bottom, lower-left,
+     * upper-left, middle. Dim segments keep the electronic-clock character. */
+    static const int segments[7][4] = {{2, 0, 6, 2}, {8, 2, 2, 5}, {8, 9, 2, 5}, {2, 14, 6, 2},
+                                       {0, 9, 2, 5}, {0, 2, 2, 5}, {2, 7, 6, 2}};
+    const int positions[5] = {205, 217, 229, 237, 249};
+    const uint32_t on = 0xB7E69F;
+    const uint32_t off = 0x263B31;
+    for (int i = 0; i < 5; i++) {
+        if (i == 2) {
+            block(layer, positions[i] + 2, 19, 2, 2, on, 0);
+            block(layer, positions[i] + 2, 25, 2, 2, on, 0);
+            continue;
+        }
+        const char digit = clock_text[i];
+        unsigned mask = digit >= '0' && digit <= '9' ? masks[digit - '0'] : 0x40;
+        for (int j = 0; j < 7; j++)
+            block(layer, positions[i] + segments[j][0], 15 + segments[j][1], segments[j][2],
+                  segments[j][3], mask & (1u << j) ? on : off, 0);
+    }
+}
 static void draw_room(lv_event_t* e) {
     lv_layer_t* layer = lv_event_get_layer(e);
     /* Wall-mounted instruments align with the window and computer below. */
@@ -234,7 +257,8 @@ static void draw_room(lv_event_t* e) {
     block(layer, 26, 26, 9, 7, 0xDC7965, 4);
     line(layer, 233, 4, 233, 8, rim, 1);
     block(layer, 200, 8, 66, 29, rim, 4);
-    block(layer, 202, 10, 62, 25, face, 3);
+    block(layer, 202, 10, 62, 25, 0x172731, 3);
+    draw_clock(layer);
     const bool day = window_weather.present ? window_weather.is_day : light;
     const unsigned kind = window_weather.present ? window_weather.kind : 1;
     uint32_t frame = light ? 0xD1BB98 : 0x46535C;
@@ -402,7 +426,11 @@ static void animate(lv_timer_t* timer) {
         refresh_weather();
         char clock[6];
         KurocatClockSnapshot(clock);
-        update_text(clock_label, clock);
+        if (strcmp(clock_text, clock)) {
+            memcpy(clock_text, clock, sizeof(clock_text));
+            lv_area_t area = {scale_coord(202), 10, scale_coord(264), 35};
+            lv_obj_invalidate_area(root, &area);
+        }
     }
     if (window_weather.present && !window_weather.stale &&
         (window_weather.kind == 3 || window_weather.kind == 4 || window_weather.kind == 6)) {
@@ -531,10 +559,7 @@ lv_obj_t* KurocatCreate(lv_obj_t* parent, bool daylight) {
     }
     temperature_label = text(36, 14, 45, &kurocat_text_12, foreground(), "--°");
     lv_obj_set_style_text_align(temperature_label, LV_TEXT_ALIGN_CENTER, 0);
-    char clock[6];
-    KurocatClockSnapshot(clock);
-    clock_label = text(203, 14, 60, &kurocat_text_12, light ? 0x466648 : 0xB7D5AB, clock);
-    lv_obj_set_style_text_align(clock_label, LV_TEXT_ALIGN_CENTER, 0);
+    KurocatClockSnapshot(clock_text);
     refresh_weather();
     refresh_quota();
     motion_timer = lv_timer_create(animate, 50, NULL);
