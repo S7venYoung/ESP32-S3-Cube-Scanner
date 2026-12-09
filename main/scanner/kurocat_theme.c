@@ -41,9 +41,11 @@ static void read_keyboard(void) {
     wpm = (uint8_t)speed;
 }
 static uint32_t elapsed, quota_checked_at;
-#define DISPLAY_FRAME_WIDTH 137
-#define DISPLAY_FRAME_HEIGHT 117
+#define DISPLAY_FRAME_WIDTH 147
+#define DISPLAY_FRAME_HEIGHT 125
 static int scale_coord(int value) { return value * 6 / 7; }
+/* Use the full square display height instead of letterboxing the 280x240 source. */
+static int scale_y(int value) { return value; }
 
 /* The source engine renders offline at 2x; firmware decodes only one indexed frame.
  * This preserves the original curves, keyboard legends and antialiasing without a JS runtime. */
@@ -174,9 +176,9 @@ static void block(lv_layer_t* layer, int x, int y, int w, int h, uint32_t color,
     lv_area_t origin;
     lv_obj_get_coords(root, &origin);
     x = scale_coord(x) + origin.x1;
-    y = scale_coord(y) + 17 + origin.y1;
+    y = scale_y(y) + origin.y1;
     w = LV_MAX(1, scale_coord(w));
-    h = LV_MAX(1, scale_coord(h));
+    h = LV_MAX(1, scale_y(h));
     radius = scale_coord(radius);
     lv_draw_rect_dsc_t d;
     lv_draw_rect_dsc_init(&d);
@@ -191,8 +193,8 @@ static void line(lv_layer_t* layer, int x, int y, int xx, int yy, uint32_t color
     lv_obj_get_coords(root, &origin);
     x = scale_coord(x) + origin.x1;
     xx = scale_coord(xx) + origin.x1;
-    y = scale_coord(y) + 17 + origin.y1;
-    yy = scale_coord(yy) + 17 + origin.y1;
+    y = scale_y(y) + origin.y1;
+    yy = scale_y(yy) + origin.y1;
     lv_draw_line_dsc_t d;
     lv_draw_line_dsc_init(&d);
     d.p1 = (lv_point_precise_t){x, y};
@@ -290,10 +292,10 @@ static void draw_room(lv_event_t* e) {
     block(layer, 23, 165, 6, 6, light ? 0xC3A075 : 0x413D48, 1);
     block(layer, 252, 165, 6, 6, light ? 0xC3A075 : 0x413D48, 1);
     for (int i = 0; i < 2; i++) {
-        int x = 20 + i * 124;
-        block(layer, x, 173, 115, 51, light ? 0xD8D7C7 : 0x39424D, 9);
-        block(layer, x + 1, 174, 113, 49, light ? 0xFFFDF6 : 0x272E36, 8);
-        block(layer, x + 8, 201, 97, 3, light ? 0xE1E2D5 : 0x47515B, 2);
+        int x = 8 + i * 134;
+        block(layer, x, 173, 129, 61, light ? 0xD8D7C7 : 0x39424D, 9);
+        block(layer, x + 1, 174, 127, 59, light ? 0xFFFDF6 : 0x272E36, 8);
+        block(layer, x + 8, 205, 111, 4, light ? 0xE1E2D5 : 0x47515B, 2);
     }
 }
 static void draw_monitor(lv_event_t* e) {
@@ -327,7 +329,7 @@ static lv_obj_t* text(int x, int y, int width, const lv_font_t* font, uint32_t c
                       const char* value) {
     lv_obj_t* label = lv_label_create(root);
     lv_obj_remove_style_all(label);
-    lv_obj_set_pos(label, scale_coord(x), scale_coord(y) + 17);
+    lv_obj_set_pos(label, scale_coord(x), scale_y(y));
     lv_obj_set_size(label, scale_coord(width), font->line_height);
     lv_obj_set_style_text_font(label, font, 0);
     lv_obj_set_style_text_color(label, lv_color_hex(color), 0);
@@ -354,7 +356,7 @@ static void refresh_quota(void) {
             snprintf(value, sizeof(value), "--");
         update_text(values[i], value);
         update_text(percents[i], known ? "%" : "");
-        unsigned width = known ? (scale_coord(97) * remaining[i] + 50) / 100 : 0;
+        unsigned width = known ? (scale_coord(111) * remaining[i] + 50) / 100 : 0;
         if (width) {
             lv_obj_remove_flag(bars[i], LV_OBJ_FLAG_HIDDEN);
             lv_obj_set_width(bars[i], width);
@@ -396,8 +398,7 @@ static void animate(lv_timer_t* timer) {
     if (window_weather.present && !window_weather.stale &&
         (window_weather.kind == 3 || window_weather.kind == 4 || window_weather.kind == 6)) {
         weather_phase = (weather_phase + 1) % 980;
-        lv_area_t area = {scale_coord(26), scale_coord(47) + 17, scale_coord(76),
-                          scale_coord(105) + 17};
+        lv_area_t area = {scale_coord(26), scale_y(47), scale_coord(76), scale_y(105)};
         lv_obj_invalidate_area(root, &area);
     }
     enum kurocat_agent_state next = live && wpm ? KUROCAT_AGENT_WORKING : KUROCAT_AGENT_IDLE;
@@ -476,14 +477,14 @@ lv_obj_t* KurocatCreate(lv_obj_t* parent, bool daylight) {
     lv_obj_add_event_cb(root, draw_room, LV_EVENT_DRAW_MAIN, NULL);
     monitor_surface = lv_obj_create(root);
     lv_obj_remove_style_all(monitor_surface);
-    lv_obj_set_pos(monitor_surface, scale_coord(202), scale_coord(45) + 17);
-    lv_obj_set_size(monitor_surface, scale_coord(62), scale_coord(65));
+    lv_obj_set_pos(monitor_surface, scale_coord(202), scale_y(45));
+    lv_obj_set_size(monitor_surface, scale_coord(62), scale_y(65));
     lv_obj_remove_flag(monitor_surface, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_flag(monitor_surface, LV_OBJ_FLAG_USER_1);
     lv_obj_add_event_cb(monitor_surface, draw_monitor, LV_EVENT_DRAW_MAIN, NULL);
     scene = lv_image_create(root);
     lv_obj_remove_style_all(scene);
-    lv_obj_set_pos(scene, scale_coord(60), scale_coord(32) + 17);
+    lv_obj_set_pos(scene, scale_coord(54), scale_y(32));
     lv_obj_set_size(scene, DISPLAY_FRAME_WIDTH, DISPLAY_FRAME_HEIGHT);
     lv_obj_remove_flag(scene, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_flag(scene, LV_OBJ_FLAG_USER_1);
@@ -493,13 +494,13 @@ lv_obj_t* KurocatCreate(lv_obj_t* parent, bool daylight) {
     lv_image_decoder_set_get_area_cb(frame_decoder, frame_area);
     displayed_frame = KUROCAT_FRAME_COUNT;
     show_frame(pose_frame());
-    agent_label = text(70, 12, 140, &kurocat_text_12, status_color(), status_text());
+    agent_label = text(70, 8, 140, &kurocat_text_12, status_color(), status_text());
     lv_obj_set_style_text_align(agent_label, LV_TEXT_ALIGN_CENTER, 0);
     for (int i = 0; i < 2; i++) {
-        int x = 20 + i * 124;
+        int x = 8 + i * 134;
         text(x + 8, 179, 55, &kurocat_text_9, light ? 0x74806C : 0xA8B4BF,
              i ? "7天剩余" : "5小时剩余");
-        values[i] = text(x + 64, 174, 39, &kurocat_digits_20, foreground(), "--");
+        values[i] = text(x + 76, 178, 39, &kurocat_digits_20, foreground(), "--");
         // Fit all three digits of 100% using a small label-only transform.
         lv_obj_set_width(values[i], 39);
         lv_obj_set_style_transform_pivot_x(values[i], 0, 0);
@@ -507,12 +508,12 @@ lv_obj_t* KurocatCreate(lv_obj_t* parent, bool daylight) {
         lv_obj_set_style_transform_scale_x(values[i], 219, 0);
         lv_obj_set_style_transform_scale_y(values[i], 219, 0);
         lv_obj_set_style_text_align(values[i], LV_TEXT_ALIGN_RIGHT, 0);
-        percents[i] = text(x + 105, 184, 8, &kurocat_text_9, foreground(), "");
-        resets[i] = text(x + 8, 208, 99, &kurocat_text_9, light ? 0x7B8472 : 0x9FAFBC, "重置 --");
+        percents[i] = text(x + 116, 188, 8, &kurocat_text_9, foreground(), "");
+        resets[i] = text(x + 8, 218, 113, &kurocat_text_9, light ? 0x7B8472 : 0x9FAFBC, "重置 --");
         bars[i] = lv_obj_create(root);
         lv_obj_remove_style_all(bars[i]);
-        lv_obj_set_pos(bars[i], scale_coord(x + 8), scale_coord(201) + 17);
-        lv_obj_set_size(bars[i], 1, 3);
+        lv_obj_set_pos(bars[i], scale_coord(x + 8), scale_y(205));
+        lv_obj_set_size(bars[i], 1, 4);
         lv_obj_set_style_radius(bars[i], 2, 0);
         lv_obj_set_style_bg_color(bars[i],
                                   lv_color_hex(i ? (light ? 0x7EA5B5 : 0x9BB0C0) : accent()), 0);

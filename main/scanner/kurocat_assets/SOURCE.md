@@ -9,8 +9,9 @@ Upstream character attribution: qianyiai/KuroCat, KuroCat Contributors.
 See LICENSE. Noto Sans SC subset fonts retain their OFL-1.1 attribution and
 NotoSansSC-OFL.txt. Frame data and fonts are copied without modification.
 
-Cube uses a native 240x240 layout with the original 280x240 scene fitted at
-6/7 scale and vertically centered. Indexed frames are resized in place before
+Cube uses a native 240x240 layout with horizontally fitted room coordinates,
+full-height placement, enlarged 147x125 characters and wider quota cards.
+Indexed frames are resized in place before
 scanline decoding. Only the selected palette is instantiated. WPM drives
 idle/working animation. Existing Codex remaining percentages and five-hour
 absolute reset clock feed the two cards; unavailable weekly reset stays unknown.
