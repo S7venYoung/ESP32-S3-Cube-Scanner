@@ -229,8 +229,8 @@ static void draw_clock(lv_layer_t* layer) {
     static const int segments[7][4] = {{2, 0, 6, 2}, {8, 2, 2, 5}, {8, 9, 2, 5}, {2, 14, 6, 2},
                                        {0, 9, 2, 5}, {0, 2, 2, 5}, {2, 7, 6, 2}};
     const int positions[5] = {205, 217, 229, 237, 249};
-    const uint32_t on = 0xB7E69F;
-    const uint32_t off = 0x263B31;
+    const uint32_t on = 0x17191A;
+    const uint32_t off = 0xD2D5D3;
     for (int i = 0; i < 5; i++) {
         if (i == 2) {
             block(layer, positions[i] + 2, 19, 2, 2, on, 0);
@@ -257,7 +257,7 @@ static void draw_room(lv_event_t* e) {
     block(layer, 26, 26, 9, 7, 0xDC7965, 4);
     line(layer, 233, 4, 233, 8, rim, 1);
     block(layer, 200, 8, 66, 29, rim, 4);
-    block(layer, 202, 10, 62, 25, 0x172731, 3);
+    block(layer, 202, 10, 62, 25, 0xE4E6E3, 3);
     draw_clock(layer);
     const bool day = window_weather.present ? window_weather.is_day : light;
     const unsigned kind = window_weather.present ? window_weather.kind : 1;
