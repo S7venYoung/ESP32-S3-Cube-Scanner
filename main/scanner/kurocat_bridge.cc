@@ -31,7 +31,7 @@ extern "C" KurocatWeather KurocatWeatherSnapshot(void) {
             weather.temperature_deci_c};
 }
 
-extern "C" void KurocatSnapshot(bool* online, unsigned* wpm, int remaining[2], char reset[16]) {
+extern "C" void KurocatSnapshot(bool* online, unsigned* wpm, int remaining[2], char resets[2][16]) {
     const auto keyboard = GetKeyboardStatus();
     const auto fight = GetFightTelemetry();
     *online = keyboard.online || fight.online;
@@ -42,5 +42,6 @@ extern "C" void KurocatSnapshot(bool* online, unsigned* wpm, int remaining[2], c
     const auto quota = GetCodexSnapshot();
     remaining[0] = quota.online ? quota.metrics.left : -1;
     remaining[1] = quota.online ? quota.metrics.week_left : -1;
-    FormatCodexReset(quota.metrics, quota.online, reset, 16);
+    FormatCodexReset(quota.metrics, quota.online, resets[0], 16);
+    FormatCodexWeekReset(quota.metrics, quota.online, resets[1], 16);
 }

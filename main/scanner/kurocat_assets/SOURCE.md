@@ -14,4 +14,6 @@ full-height placement, enlarged 147x125 characters and wider quota cards.
 Indexed frames are resized in place before
 scanline decoding. Only the selected palette is instantiated. WPM drives
 idle/working animation. Existing Codex remaining percentages and five-hour
-absolute reset clock feed the two cards; unavailable weekly reset stays unknown.
+absolute reset clock feed the two cards. CODEX4 also carries the official weekly
+reset epoch and its Mac timezone offset; the weekly card shows month/day and time.
+Unknown resets stay unknown; no reset date is inferred from remaining quota.

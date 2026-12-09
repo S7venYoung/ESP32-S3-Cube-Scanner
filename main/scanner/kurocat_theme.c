@@ -37,7 +37,7 @@ static bool live, light;
 static void read_keyboard(void) {
     unsigned speed;
     int remaining[2];
-    char reset[16];
+    char reset[2][16];
     KurocatSnapshot(&live, &speed, remaining, reset);
     wpm = (uint8_t)speed;
 }
@@ -379,7 +379,7 @@ static void update_text(lv_obj_t* label, const char* value) {
 }
 static void refresh_quota(void) {
     int remaining[2];
-    char reset[16];
+    char reset[2][16];
     unsigned speed;
     bool online;
     KurocatSnapshot(&online, &speed, remaining, reset);
@@ -398,7 +398,7 @@ static void refresh_quota(void) {
             lv_obj_set_width(bars[i], width);
         } else
             lv_obj_add_flag(bars[i], LV_OBJ_FLAG_HIDDEN);
-        snprintf(value, sizeof(value), "重置 %s", i ? "--:--" : reset);
+        snprintf(value, sizeof(value), "重置 %s", reset[i]);
         update_text(resets[i], value);
     }
 }

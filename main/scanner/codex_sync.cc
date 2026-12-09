@@ -152,6 +152,8 @@ void SyncTask(void*) {
                         Reply("CUBE-CODEX/2");
                     else if (line == "CAPS3")
                         Reply("CUBE-CODEX/3");
+                    else if (line == "CAPS4")
+                        Reply("CUBE-CODEX/4");
                     else if (line == "CAPSWEATHER")
                         Reply("CUBE-WEATHER/1");
                     else if (line == "CAPSCLOCK")
@@ -219,6 +221,7 @@ CodexSnapshot GetCodexSnapshot() {
         if (sample->metrics.age_seconds + (now - sample->at) / 1000000 > 900) {
             snapshot.metrics.left = snapshot.metrics.week_left = -1;
             snapshot.metrics.reset_at = -1;
+            snapshot.metrics.week_reset_at = -1;
         }
     }
     return snapshot;
