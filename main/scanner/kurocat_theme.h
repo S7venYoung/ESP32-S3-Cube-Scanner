@@ -9,6 +9,12 @@ lv_obj_t* KurocatCreate(lv_obj_t* parent, bool daylight);
 void KurocatDestroy(void);
 // Cube owns telemetry and time formatting. No fabricated agent state.
 void KurocatSnapshot(bool* online, unsigned* wpm, int remaining[2], char reset[16]);
+struct KurocatWeather {
+    bool present, stale, is_day;
+    uint8_t kind;
+    int16_t temperature_deci_c;
+};
+struct KurocatWeather KurocatWeatherSnapshot(void);
 #ifdef __cplusplus
 }
 #endif

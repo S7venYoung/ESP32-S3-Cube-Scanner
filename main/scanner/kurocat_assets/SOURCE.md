@@ -1,6 +1,9 @@
 KuroCat artwork and layout adapted from S7venYoung/zmk-prospector,
 branch codex/kblade-scanner-twelve-themes, commit
 84230f4c29fbe5cd9b26deba216657459a0dd54c (MIT).
+Weather window behavior and refreshed font subset follow
+ae3b1aebe62cf80ceb8ac88def54ca800b76eb1e. Provider data is Open-Meteo,
+CC BY 4.0. Weather frames retain observation age and expire after one hour.
 
 Upstream character attribution: qianyiai/KuroCat, KuroCat Contributors.
 See LICENSE. Noto Sans SC subset fonts retain their OFL-1.1 attribution and

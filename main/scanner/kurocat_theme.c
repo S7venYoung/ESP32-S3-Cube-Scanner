@@ -18,6 +18,9 @@ LV_FONT_DECLARE(kurocat_digits_20);
 static lv_obj_t *root, *scene, *monitor_surface, *agent_label;
 static lv_obj_t *values[2], *resets[2], *percents[2], *bars[2];
 static lv_timer_t* motion_timer;
+static lv_obj_t* weather_label;
+static struct KurocatWeather window_weather;
+static unsigned weather_phase;
 enum kurocat_agent_state {
     KUROCAT_AGENT_IDLE,
     KUROCAT_AGENT_THINKING,
@@ -218,10 +221,13 @@ static const char* status_text(void) {
 }
 static void draw_room(lv_event_t* e) {
     lv_layer_t* layer = lv_event_get_layer(e);
-    uint32_t frame = light ? 0xD1BB98 : 0x46535C, sky = light ? 0xBFE2EC : 0x182833;
+    const bool day = window_weather.present ? window_weather.is_day : light;
+    const unsigned kind = window_weather.present ? window_weather.kind : 1;
+    uint32_t frame = light ? 0xD1BB98 : 0x46535C;
+    uint32_t sky = day ? (kind == 1 ? 0xBFE2EC : 0x9BB8C4) : (kind == 1 ? 0x182833 : 0x273A4B);
     block(layer, 22, 43, 57, 65, frame, 5);
     block(layer, 26, 47, 49, 57, sky, 2);
-    if (light) {
+    if (day) {
         block(layer, 34, 53, 12, 12, 0xEEC75C, 6);
         block(layer, 55, 57, 12, 6, 0xFAFCF6, 3);
         block(layer, 59, 54, 8, 9, 0xFAFCF6, 4);
@@ -234,10 +240,34 @@ static void draw_room(lv_event_t* e) {
         block(layer, 67, 67, 2, 2, 0x9AA9B2, 1);
         block(layer, 32, 81, 2, 2, 0x9AA9B2, 1);
     }
+    if (kind != 1) {
+        block(layer, 26, 47, 49, 40, sky, 0);
+        block(layer, 30, 56, 25, 8, day ? 0xE4EFED : 0x708390, 4);
+        block(layer, 37, 52, 12, 12, day ? 0xE4EFED : 0x708390, 6);
+        block(layer, 52, 65, 21, 7, day ? 0xD4E1DF : 0x586E80, 4);
+    }
     const int bx[] = {28, 40, 52, 64}, bh[] = {12, 17, 10, 14};
     for (int i = 0; i < 4; i++) {
         block(layer, bx[i], 104 - bh[i], 9, bh[i], light ? 0x9DB8A6 : 0x314652, 0);
         block(layer, bx[i] + 3, 107 - bh[i], 2, 2, light ? 0xF8EDB4 : 0xB3AF78, 0);
+    }
+    if (!window_weather.stale && (kind == 3 || kind == 4 || kind == 6)) {
+        for (int i = 0; i < 9; i++) {
+            int x = 29 + (i * 13) % 42,
+                y = 49 + (i * 11 + weather_phase * (kind == 4 ? 1 : 3)) % 49;
+            if (kind == 4)
+                block(layer, x, y, 2, 2, 0xF4F7EE, 1);
+            else
+                line(layer, x, y, x - 2, y + 4, day ? 0xD6EDF4 : 0xA6C2D3, 1);
+        }
+    }
+    if (kind == 5)
+        for (int i = 0; i < 3; i++)
+            block(layer, 29, 81 + i * 6, 43, 1, day ? 0xD5E2DE : 0x7A8D99, 0);
+    if (kind == 6) {
+        line(layer, 63, 58, 59, 65, 0xE6C866, 2);
+        line(layer, 59, 65, 64, 65, 0xE6C866, 2);
+        line(layer, 64, 65, 60, 72, 0xE6C866, 2);
     }
     block(layer, 49, 47, 2, 57, frame, 0);
     block(layer, 26, 74, 49, 2, frame, 0);
@@ -334,12 +364,41 @@ static void refresh_quota(void) {
         update_text(resets[i], value);
     }
 }
+static void refresh_weather(void) {
+    const struct KurocatWeather next = KurocatWeatherSnapshot();
+    bool changed = next.present != window_weather.present || next.stale != window_weather.stale ||
+                   next.kind != window_weather.kind || next.is_day != window_weather.is_day ||
+                   next.temperature_deci_c != window_weather.temperature_deci_c;
+    window_weather = next;
+    char value[40] = "";
+    const char* names[] = {"", "晴", "阴", "雨", "雪", "雾", "雷雨"};
+    if (next.present) {
+        if (next.stale)
+            snprintf(value, sizeof(value), "未更新");
+        else {
+            int t = next.temperature_deci_c;
+            snprintf(value, sizeof(value), "%s%d° %s", t < 0 ? "-" : "",
+                     ((t < 0 ? -t : t) + 5) / 10, names[next.kind]);
+        }
+    }
+    update_text(weather_label, value);
+    if (changed)
+        lv_obj_invalidate(root);
+}
 static void animate(lv_timer_t* timer) {
     (void)timer;
     read_keyboard();
     if (lv_tick_elaps(quota_checked_at) >= 1000) {
         quota_checked_at = lv_tick_get();
         refresh_quota();
+        refresh_weather();
+    }
+    if (window_weather.present && !window_weather.stale &&
+        (window_weather.kind == 3 || window_weather.kind == 4 || window_weather.kind == 6)) {
+        weather_phase = (weather_phase + 1) % 980;
+        lv_area_t area = {scale_coord(26), scale_coord(47) + 17, scale_coord(76),
+                          scale_coord(105) + 17};
+        lv_obj_invalidate_area(root, &area);
     }
     enum kurocat_agent_state next = live && wpm ? KUROCAT_AGENT_WORKING : KUROCAT_AGENT_IDLE;
     if (next != agent_state) {
@@ -400,6 +459,7 @@ lv_obj_t* KurocatCreate(lv_obj_t* parent, bool daylight) {
     elapsed = 0;
     quota_checked_at = lv_tick_get();
     agent_state = KUROCAT_AGENT_IDLE;
+    weather_phase = 0;
     background = lv_obj_create(parent);
     lv_obj_remove_style_all(background);
     lv_obj_set_size(background, 240, 240);
@@ -459,6 +519,9 @@ lv_obj_t* KurocatCreate(lv_obj_t* parent, bool daylight) {
         lv_obj_set_style_bg_opa(bars[i], LV_OPA_COVER, 0);
         lv_obj_remove_flag(bars[i], LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
     }
+    weather_label = text(15, 115, 70, &kurocat_text_9, light ? 0x74806C : 0xA8B4BF, "");
+    lv_obj_set_style_text_align(weather_label, LV_TEXT_ALIGN_CENTER, 0);
+    refresh_weather();
     refresh_quota();
     motion_timer = lv_timer_create(animate, 50, NULL);
     return background;

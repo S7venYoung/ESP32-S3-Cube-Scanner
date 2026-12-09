@@ -3,6 +3,13 @@
 #include "fight_telemetry.h"
 #include "keyboard_status.h"
 #include "kurocat_theme.h"
+#include "weather_status.h"
+
+extern "C" KurocatWeather KurocatWeatherSnapshot(void) {
+    const auto weather = GetCubeWeather();
+    return {weather.present, weather.stale, weather.is_day, weather.kind,
+            weather.temperature_deci_c};
+}
 
 extern "C" void KurocatSnapshot(bool* online, unsigned* wpm, int remaining[2], char reset[16]) {
     const auto keyboard = GetKeyboardStatus();

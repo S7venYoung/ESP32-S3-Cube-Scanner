@@ -1,4 +1,5 @@
 #include "codex_metrics.h"
+#include "weather_status.h"
 #include "settings.h"
 #include <driver/uart.h>
 #if CONFIG_BOARD_TYPE_XINGZHI_CUBE_1_54TFT_WIFI
@@ -20,12 +21,17 @@ struct Sample { CodexMetrics metrics; int64_t at = -1; } usb, wifi;
 std::string token;
 httpd_handle_t server = nullptr;
 bool uart_ready = false;
+CubeWeatherCache weather;
 
 bool Fresh(const Sample& s, int64_t now) {
     return s.at >= 0 && now - s.at < static_cast<int64_t>(s.metrics.ttl_seconds) * 1000000;
 }
 
 bool Apply(const char* line, bool is_usb) {
+    if (line && std::strncmp(line, "WEATHER1 ", 9) == 0) {
+        std::lock_guard<std::mutex> lock(mutex);
+        return weather.Apply(line, esp_timer_get_time());
+    }
     CodexMetrics metrics;
     if (!ParseCodexFrame(line, metrics)) return false;
     std::lock_guard<std::mutex> lock(mutex);
@@ -118,6 +124,8 @@ void SyncTask(void*) {
                     if (line == "PING") Reply("PROSPECTOR-SCANNER/1");
                     else if (line == "CAPS") Reply("CUBE-CODEX/2");
                     else if (line == "CAPS3") Reply("CUBE-CODEX/3");
+                    else if (line == "CAPSWEATHER") Reply("CUBE-WEATHER/1");
+                    else if (line.rfind("WEATHER1", 0) == 0) Reply(Apply(line.c_str(), true) ? "OK" : "ERR");
                     else if (line == "PAIR") Reply("CUBE-PAIR " + IpAddress() + " " + token);
                     else if (line.rfind("CODEX", 0) == 0) Reply(Apply(line.c_str(), true) ? "OK" : "ERR");
                 }
@@ -130,6 +138,11 @@ void SyncTask(void*) {
     }
 }
 }  // namespace
+
+CubeWeather GetCubeWeather() {
+    std::lock_guard<std::mutex> lock(mutex);
+    return weather.Get(esp_timer_get_time());
+}
 
 CodexSnapshot GetCodexSnapshot() {
     std::lock_guard<std::mutex> lock(mutex);
