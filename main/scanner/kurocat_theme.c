@@ -438,7 +438,11 @@ static void animate(lv_timer_t* timer) {
         lv_area_t area = {scale_coord(26), scale_y(47), scale_coord(76), scale_y(105)};
         lv_obj_invalidate_area(root, &area);
     }
-    enum kurocat_agent_state next = live && wpm ? KUROCAT_AGENT_WORKING : KUROCAT_AGENT_IDLE;
+    int host_state = KurocatAgentSnapshot();
+    enum kurocat_agent_state next =
+        host_state >= 0 && host_state <= 5
+            ? (enum kurocat_agent_state)host_state
+            : (live && wpm ? KUROCAT_AGENT_WORKING : KUROCAT_AGENT_IDLE);
     if (next != agent_state) {
         agent_state = next;
         elapsed = 0;

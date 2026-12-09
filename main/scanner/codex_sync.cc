@@ -1,4 +1,5 @@
 #include <driver/uart.h>
+#include "agent_status.h"
 #include "codex_metrics.h"
 #include "host_clock.h"
 #include "settings.h"
@@ -27,12 +28,17 @@ httpd_handle_t server = nullptr;
 bool uart_ready = false;
 CubeWeatherCache weather;
 CubeHostClock host_clock;
+CubeAgentCache agent;
 
 bool Fresh(const Sample& s, int64_t now) {
     return s.at >= 0 && now - s.at < static_cast<int64_t>(s.metrics.ttl_seconds) * 1000000;
 }
 
 bool Apply(const char* line, bool is_usb) {
+    if (line && std::strncmp(line, "AGENT1 ", 7) == 0) {
+        std::lock_guard<std::mutex> lock(mutex);
+        return agent.Apply(line, esp_timer_get_time());
+    }
     if (line && std::strncmp(line, "CLOCK1 ", 7) == 0) {
         std::lock_guard<std::mutex> lock(mutex);
         return host_clock.Apply(line, esp_timer_get_time());
@@ -150,6 +156,10 @@ void SyncTask(void*) {
                         Reply("CUBE-WEATHER/1");
                     else if (line == "CAPSCLOCK")
                         Reply("CUBE-CLOCK/1");
+                    else if (line == "CAPSAGENT")
+                        Reply("CUBE-AGENT/1");
+                    else if (line.rfind("AGENT1", 0) == 0)
+                        Reply(Apply(line.c_str(), true) ? "OK" : "ERR");
                     else if (line.rfind("CLOCK1", 0) == 0)
                         Reply(Apply(line.c_str(), true) ? "OK" : "ERR");
                     else if (line.rfind("WEATHER1", 0) == 0)
@@ -180,6 +190,10 @@ CubeWeather GetCubeWeather() {
 bool GetCubeHostLocalTime(int64_t& local_epoch) {
     std::lock_guard<std::mutex> lock(mutex);
     return host_clock.Read(esp_timer_get_time(), local_epoch);
+}
+int GetCubeAgentState() {
+    std::lock_guard<std::mutex> lock(mutex);
+    return agent.Read(esp_timer_get_time());
 }
 
 CodexSnapshot GetCodexSnapshot() {

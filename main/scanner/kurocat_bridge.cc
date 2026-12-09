@@ -1,9 +1,11 @@
 #include <algorithm>
 #include <cstdio>
 #include <ctime>
+#include "agent_status.h"
 #include "codex_metrics.h"
 #include "fight_telemetry.h"
 #include "host_clock.h"
+extern "C" int KurocatAgentSnapshot(void) { return GetCubeAgentState(); }
 #include "keyboard_status.h"
 #include "kurocat_theme.h"
 #include "weather_status.h"

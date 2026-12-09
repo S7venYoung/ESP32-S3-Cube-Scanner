@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 python -m unittest discover -s scripts/tests -q
-for extra in arcade_energy_mirror codex_reset_time weather_status host_clock; do
+for extra in arcade_energy_mirror codex_reset_time weather_status host_clock agent_status; do
     g++ -std=c++17 -Wall -Wextra -Werror "tests/${extra}_test.cc" -o "/tmp/scanner-${extra}-test"
     "/tmp/scanner-${extra}-test"
 done
