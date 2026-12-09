@@ -3,11 +3,19 @@
 #include <ctime>
 #include "codex_metrics.h"
 #include "fight_telemetry.h"
+#include "host_clock.h"
 #include "keyboard_status.h"
 #include "kurocat_theme.h"
 #include "weather_status.h"
 
 extern "C" void KurocatClockSnapshot(char clock[6]) {
+    int64_t host_local;
+    if (GetCubeHostLocalTime(host_local)) {
+        const time_t epoch = static_cast<time_t>(host_local);
+        struct tm local{};
+        if (gmtime_r(&epoch, &local) && strftime(clock, 6, "%H:%M", &local))
+            return;
+    }
     const time_t now = time(nullptr);
     struct tm local{};
     if (now < 1704067200 || !localtime_r(&now, &local) || !strftime(clock, 6, "%H:%M", &local)) {
