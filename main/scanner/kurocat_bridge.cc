@@ -1,9 +1,19 @@
 #include <algorithm>
+#include <cstdio>
+#include <ctime>
 #include "codex_metrics.h"
 #include "fight_telemetry.h"
 #include "keyboard_status.h"
 #include "kurocat_theme.h"
 #include "weather_status.h"
+
+extern "C" void KurocatClockSnapshot(char clock[6]) {
+    const time_t now = time(nullptr);
+    struct tm local{};
+    if (now < 1704067200 || !localtime_r(&now, &local) || !strftime(clock, 6, "%H:%M", &local)) {
+        snprintf(clock, 6, "--:--");
+    }
+}
 
 extern "C" KurocatWeather KurocatWeatherSnapshot(void) {
     const auto weather = GetCubeWeather();

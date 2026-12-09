@@ -18,7 +18,7 @@ LV_FONT_DECLARE(kurocat_digits_20);
 static lv_obj_t *root, *scene, *monitor_surface, *agent_label;
 static lv_obj_t *values[2], *resets[2], *percents[2], *bars[2];
 static lv_timer_t* motion_timer;
-static lv_obj_t* weather_label;
+static lv_obj_t *temperature_label, *clock_label;
 static struct KurocatWeather window_weather;
 static unsigned weather_phase;
 enum kurocat_agent_state {
@@ -223,6 +223,18 @@ static const char* status_text(void) {
 }
 static void draw_room(lv_event_t* e) {
     lv_layer_t* layer = lv_event_get_layer(e);
+    /* Wall-mounted instruments align with the window and computer below. */
+    uint32_t rim = light ? 0xC6AD86 : 0x53606A;
+    uint32_t face = light ? 0xFFFDF6 : 0x172731;
+    line(layer, 49, 4, 49, 8, rim, 1);
+    block(layer, 19, 8, 65, 29, rim, 4);
+    block(layer, 21, 10, 61, 25, face, 3);
+    block(layer, 28, 14, 5, 14, light ? 0xD8D7C7 : 0x6A7B86, 2);
+    block(layer, 29, 19, 3, 11, 0xDC7965, 1);
+    block(layer, 26, 26, 9, 7, 0xDC7965, 4);
+    line(layer, 233, 4, 233, 8, rim, 1);
+    block(layer, 200, 8, 66, 29, rim, 4);
+    block(layer, 202, 10, 62, 25, face, 3);
     const bool day = window_weather.present ? window_weather.is_day : light;
     const unsigned kind = window_weather.present ? window_weather.kind : 1;
     uint32_t frame = light ? 0xD1BB98 : 0x46535C;
@@ -372,18 +384,12 @@ static void refresh_weather(void) {
                    next.kind != window_weather.kind || next.is_day != window_weather.is_day ||
                    next.temperature_deci_c != window_weather.temperature_deci_c;
     window_weather = next;
-    char value[40] = "";
-    const char* names[] = {"", "晴", "阴", "雨", "雪", "雾", "雷雨"};
-    if (next.present) {
-        if (next.stale)
-            snprintf(value, sizeof(value), "未更新");
-        else {
-            int t = next.temperature_deci_c;
-            snprintf(value, sizeof(value), "%s%d° %s", t < 0 ? "-" : "",
-                     ((t < 0 ? -t : t) + 5) / 10, names[next.kind]);
-        }
+    char value[40] = "--°";
+    if (next.present && !next.stale) {
+        int t = next.temperature_deci_c;
+        snprintf(value, sizeof(value), "%s%d°", t < 0 ? "-" : "", ((t < 0 ? -t : t) + 5) / 10);
     }
-    update_text(weather_label, value);
+    update_text(temperature_label, value);
     if (changed)
         lv_obj_invalidate(root);
 }
@@ -394,6 +400,9 @@ static void animate(lv_timer_t* timer) {
         quota_checked_at = lv_tick_get();
         refresh_quota();
         refresh_weather();
+        char clock[6];
+        KurocatClockSnapshot(clock);
+        update_text(clock_label, clock);
     }
     if (window_weather.present && !window_weather.stale &&
         (window_weather.kind == 3 || window_weather.kind == 4 || window_weather.kind == 6)) {
@@ -520,8 +529,12 @@ lv_obj_t* KurocatCreate(lv_obj_t* parent, bool daylight) {
         lv_obj_set_style_bg_opa(bars[i], LV_OPA_COVER, 0);
         lv_obj_remove_flag(bars[i], LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
     }
-    weather_label = text(15, 115, 70, &kurocat_text_9, light ? 0x74806C : 0xA8B4BF, "");
-    lv_obj_set_style_text_align(weather_label, LV_TEXT_ALIGN_CENTER, 0);
+    temperature_label = text(36, 14, 45, &kurocat_text_12, foreground(), "--°");
+    lv_obj_set_style_text_align(temperature_label, LV_TEXT_ALIGN_CENTER, 0);
+    char clock[6];
+    KurocatClockSnapshot(clock);
+    clock_label = text(203, 14, 60, &kurocat_text_12, light ? 0x466648 : 0xB7D5AB, clock);
+    lv_obj_set_style_text_align(clock_label, LV_TEXT_ALIGN_CENTER, 0);
     refresh_weather();
     refresh_quota();
     motion_timer = lv_timer_create(animate, 50, NULL);
