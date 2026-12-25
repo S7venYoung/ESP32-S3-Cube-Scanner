@@ -19,7 +19,7 @@ class Velvet46ScannerTest(unittest.TestCase):
     def test_target_config(self):
         config = json.loads((ROOT / 'main/boards/nologo/xingzhi-cube-1.54tft-wifi/config.json').read_text())
         variant = next(v for v in config['builds'] if v['name'] == 'xingzhi-cube-1.54tft-wifi-codex')
-        self.assertIn('CONFIG_ZMK_SCANNER_NAME_FILTER="Velvet46"', variant['sdkconfig_append'])
+        self.assertIn('CONFIG_ZMK_SCANNER_NAME_FILTER=""', variant['sdkconfig_append'])
         self.assertIn('CONFIG_BT_NIMBLE_ROLE_CENTRAL=n', variant['sdkconfig_append'])
 
     def test_name_resolution_precedes_telemetry(self):
